@@ -41,7 +41,10 @@ async function sendComplaint() {
   if (order) { body.order_id = order; }
   box.style.display = "block";
   box.className = "";
-  box.textContent = "Asking the AI...";
+  const started = performance.now();
+  const tick = setInterval(() => {
+    box.textContent = "Asking the AI... " + Math.round(performance.now() - started) + " ms";
+  }, 100);
   try {
     const res = await fetch("/triage", {
       method: "POST",
@@ -49,18 +52,20 @@ async function sendComplaint() {
       body: JSON.stringify(body)
     });
     const text = await res.text();
+    const elapsed = Math.round(performance.now() - started);
+    clearInterval(tick);
     let data;
     try {
       data = JSON.parse(text);
     } catch (e) {
       box.className = "error";
       box.textContent = "This server answered with HTML, not JSON. This page needs the triage service " +
-        "(http://127.0.0.1:8000/), not the model server on port 47831.";
+        "(http://127.0.0.1:8000/), not the model server on port 47831. Took " + elapsed + " ms.";
       return;
     }
     if (!res.ok) {
       box.className = "error";
-      box.textContent = "Rejected (HTTP " + res.status + "): " +
+      box.textContent = "Rejected (HTTP " + res.status + ") after " + elapsed + " ms: " +
         (Array.isArray(data.detail)
           ? data.detail.map(d => d.loc.join(".") + " - " + d.msg).join("; ")
           : JSON.stringify(data));
@@ -73,10 +78,12 @@ async function sendComplaint() {
       "<tr><td>Team</td><td><b>" + data.team + "</b></td></tr>" +
       "<tr><td>Decided by</td><td>" + data.decided_by + "</td></tr>" +
       "<tr><td>Request ID</td><td>" + res.headers.get("X-Request-ID") + "</td></tr>" +
+      "<tr><td>Took</td><td><b>" + elapsed + " ms</b></td></tr>" +
       "</table>";
   } catch (err) {
+    clearInterval(tick);
     box.className = "error";
-    box.textContent = "Service not reachable: " + err;
+    box.textContent = "Service not reachable after " + Math.round(performance.now() - started) + " ms: " + err;
   }
 }
 fetch("/healthz").then(r => r.json()).then(h => {
