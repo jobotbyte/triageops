@@ -21,7 +21,7 @@ async def ai_triage(complaint: str) -> TriageResponse:
 
     try:
         result = TriageResult.model_validate(raw_answer)
-    except ValidationError:
+    except (ValidationError, ValueError):
         return TriageResponse(**HUMAN_REVIEW, decided_by="fallback: invalid AI answer")
 
     return TriageResponse(**result.model_dump(), decided_by="ai")

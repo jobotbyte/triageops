@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     environment: str = "dev"
     log_level: str = "INFO"
     ai_api_url: str = "http://localhost:9000/classify"
+    ai_model: str = "gyro-gyro-s"
     ai_timeout_seconds: float = 3.0
     ai_api_key: SecretStr          # no default: the service refuses to start without it
 
